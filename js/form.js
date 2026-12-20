@@ -113,8 +113,24 @@
         countrySearch: true,
         countryOrder: C.COUNTRY_ORDER || null,
         autoPlaceholder: 'aggressive',
-        validationNumberType: null,
+        // Mobile or landline (the form offers a call): with null (any type) strictMode and isValidNumber() let through
+        // e.g. 10 digits for +380, where real numbers have 9
+        validationNumberType: 'FIXED_LINE_OR_MOBILE',
         loadUtilsOnInit: ITI_UTILS
+      });
+      // strictMode in intl-tel-input 24 only filters key presses. Paste, autofill and Android keyboards (key "Unidentified")
+      // can still overfill the number, so after any input trim the national part to the country's maximum.
+      var itiPhone = this.iti;
+      tel.addEventListener('input', function () {
+        var utils = window.intlTelInput.utils, max = itiPhone.maxCoreNumberLength;
+        if (!utils || !max || tel.value.indexOf('+') !== -1) return;
+        var country = itiPhone.getSelectedCountryData(), iso2 = country.iso2, dial = country.dialCode;
+        if (!iso2 || !dial) return;
+        var core = function (d) { return utils.getCoreNumber('+' + dial + d, iso2).length; };
+        var digits = tel.value.replace(/\D/g, '');
+        if (core(digits) <= max) return;
+        while (digits && core(digits) > max) digits = digits.slice(0, -1);
+        itiPhone.setNumber('+' + dial + digits);
       });
     }
 
