@@ -113,13 +113,13 @@
         countrySearch: true,
         countryOrder: C.COUNTRY_ORDER || null,
         autoPlaceholder: 'aggressive',
-        // Mobile or landline (the form offers a call): with null (any type) strictMode and isValidNumber() let through
-        // e.g. 10 digits for +380, where real numbers have 9
-        validationNumberType: 'FIXED_LINE_OR_MOBILE',
+        // WhatsApp only, so mobile numbers only: max length by the mobile plan (null = any type let through e.g. 10 digits
+        // for +380, where real numbers have 9); validity is checked in validate()
+        validationNumberType: 'MOBILE',
         loadUtilsOnInit: ITI_UTILS
       });
       // strictMode in intl-tel-input 24 only filters key presses. Paste, autofill and Android keyboards (key "Unidentified")
-      // can still overfill the number, so after any input trim the national part to the country's maximum.
+      // can still overfill the number, so after any input trim the national part to the country's mobile maximum.
       var itiPhone = this.iti;
       tel.addEventListener('input', function () {
         var utils = window.intlTelInput.utils, max = itiPhone.maxCoreNumberLength;
@@ -188,7 +188,9 @@
       if (name) bad = name.value.trim().length < 2;
       if (email) bad = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
       if (tel) {
-        var v = self.iti && self.iti.isValidNumber();
+        // isValidNumber() in intl-tel-input 24 only checks the length; check the real numbering plan and require a mobile
+        var v = self.iti && self.iti.isValidNumberPrecise();
+        if (v) { var t = self.iti.getNumberType(), types = window.intlTelInput.utils.numberType; v = t === types.MOBILE || t === types.FIXED_LINE_OR_MOBILE; }
         if (v === null || v === undefined) v = tel.value.replace(/\D/g, '').length >= 7;
         bad = !v;
       }
